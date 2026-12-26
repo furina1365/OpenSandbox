@@ -159,12 +159,7 @@ func InitFlags() {
 	intFlag(&WatchQueueSize, "watch-queue-size", watchQueueSizeEnv, 1, "Events a filesystem watch stream holds for a slow client before reporting an overflow")
 
 	flag.Parse()
-	if CommandOutputDir != "" {
-		if !filepath.IsAbs(CommandOutputDir) {
-			stdlog.Panicf("Invalid --command-output-dir or %s: expected an absolute path", commandOutputDirEnv)
-		}
-		CommandOutputDir = filepath.Clean(CommandOutputDir)
-	}
+	CommandOutputDir = normalizeCommandOutputDir(CommandOutputDir)
 	if JupyterIdlePollInterval <= 0 {
 		stdlog.Printf("Invalid --jupyter-idle-poll-interval=%s; fallback to default %s", JupyterIdlePollInterval, 100*time.Millisecond)
 		JupyterIdlePollInterval = 100 * time.Millisecond
@@ -182,6 +177,16 @@ func InitFlags() {
 
 	log.Info("jupyter: server host=%s", JupyterServerHost)
 	log.Info("jupyter: server token=%s", log.MaskToken(JupyterServerToken))
+}
+
+func normalizeCommandOutputDir(dir string) string {
+	if dir == "" {
+		return ""
+	}
+	if !filepath.IsAbs(dir) {
+		stdlog.Panicf("Invalid --command-output-dir or %s: expected an absolute path", commandOutputDirEnv)
+	}
+	return filepath.Clean(dir)
 }
 
 func loadJupyterConnectionEnv() {
